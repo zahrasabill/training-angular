@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { ProductService } from '../product.service';
-import { Product } from '../models/product';
+import { ActivatedRoute, Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
 @Component({
   selector: 'app-update-product',
@@ -9,56 +9,66 @@ import { Product } from '../models/product';
   styleUrls: ['./update-product.component.css']
 })
 export class UpdateProductComponent implements OnInit {
-  product: Product = {} as Product;
-  loading = false;
-  error = '';
+  productForm: FormGroup;
+  productId: number | null = null;
 
   constructor(
     private route: ActivatedRoute,
-    private productService: ProductService
-  ) {}
+    private router: Router,
+    private http: HttpClient,
+    private fb: FormBuilder
+  ) {
+    this.productForm = this.fb.group({
+      brand: [''],
+      description: ['', Validators.required],
+      price: ['', [Validators.required, Validators.min(0)]],
+    });
+  }
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    const id = idParam ? +idParam : null;
-    if (id !== null) {
-      this.loadProduct(id);
+    this.productId = Number(this.route.snapshot.paramMap.get('id'));
+    if (this.productId) {
+      this.loadProduct();
     }
   }
 
-  loadProduct(id: number) {
-    this.loading = true;
-    this.productService.getAll().subscribe({
-      next: (response) => {
-        const foundProduct = response.products.find(p => p.id === id);
-        if (foundProduct) {
-          this.product = foundProduct;
-        } else {
-          this.error = 'Product not found';
+  loadProduct(): void {
+    this.http.get<any>(`https://dummyjson.com/products/${this.productId}`)
+      .subscribe({
+        next: (product) => {
+          this.productForm.patchValue({
+            brand: product.brand,
+            description: product.description,
+            price: product.price,
+          });
+        },
+        error: (err) => {
+          console.error('Error loading product:', err);
+          alert('Gagal memuat data produk.');
         }
-        this.loading = false;
-      },
-      error: (err) => {
-        this.error = 'Error loading product';
-        this.loading = false;
-        console.error(err);
-      }
-    });
+      });
   }
 
-  updateProduct() {
-    this.loading = true;
-    this.productService.update(this.product.id, this.product).subscribe({
-      next: (updatedProduct) => {
-        alert('Product updated successfully! The request method PUT can be seen in the network tab.');
-        this.loading = false;
-        // No navigation after update, stays on this page
-      },
-      error: (err) => {
-        this.error = 'Error updating product';
-        this.loading = false;
-        console.error(err);
-      }
-    });
+  onSubmit(): void {
+    if (this.productForm.valid && this.productId) {
+      const updatedProduct = this.productForm.value;
+
+      this.http.put(`https://dummyjson.com/products/${this.productId}`, updatedProduct)
+        .subscribe({
+          next: (response) => {
+            console.log('Product updated:', response);
+            alert('Produk berhasil diperbarui');
+            this.router.navigate(['/products']); 
+          },
+          error: (err) => {
+            console.error('Error updating product:', err);
+            alert('Gagal memperbarui produk.');
+          }
+        });
+    }
+  }
+
+  onCancel(): void {
+    this.router.navigate(['/products']);
   }
 }

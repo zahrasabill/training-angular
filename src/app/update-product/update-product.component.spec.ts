@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
-import { of } from 'rxjs';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { UpdateProductComponent } from './update-product.component';
+import { ActivatedRoute } from '@angular/router';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { FormBuilder } from '@angular/forms';
 
 describe('UpdateProductComponent', () => {
   let component: UpdateProductComponent;
@@ -10,8 +10,10 @@ describe('UpdateProductComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ UpdateProductComponent ],
+      declarations: [UpdateProductComponent],
+      imports: [HttpClientTestingModule],
       providers: [
+        FormBuilder,
         {
           provide: ActivatedRoute,
           useValue: {
@@ -22,10 +24,9 @@ describe('UpdateProductComponent', () => {
             }
           }
         }
-      ],
-      imports: [HttpClientTestingModule]
+      ]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(UpdateProductComponent);
     component = fixture.componentInstance;
